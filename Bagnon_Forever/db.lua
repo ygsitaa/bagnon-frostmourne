@@ -387,6 +387,7 @@ function BagnonDB:SaveBag(bag)
 	local data = self.pdb
 	local size = GetBagSize(bag)
 	local index = ToBagIndex(bag)
+	local previous = self.pdb[index]
 
 	if size > 0 then
 		local equipSlot = bag > 0 and ContainerIDToInventoryID(bag)
@@ -406,6 +407,8 @@ function BagnonDB:SaveBag(bag)
 	else
 		self.pdb[index] = nil
 	end
+
+	return previous ~= self.pdb[index]
 end
 
 --saves both relevant information about the given bag, and all information about items in the given bag
@@ -427,8 +430,18 @@ function BagnonDB:OnBagUpdate(bag)
 		end
 	end
 
+	--the backpack size is not constant on every server (ex: bonus slots), so it is saved like any other bag.
+	--a stale saved size makes GetItemCount ignore every slot past it
+	local backpackResized = self:SaveBag(BACKPACK_CONTAINER)
+
 	for slot = 1, GetBagSize(bag) do
 		self:SaveItem(bag, slot)
+	end
+
+	if backpackResized and bag ~= BACKPACK_CONTAINER then
+		for slot = 1, GetBagSize(BACKPACK_CONTAINER) do
+			self:SaveItem(BACKPACK_CONTAINER, slot)
+		end
 	end
 end
 
